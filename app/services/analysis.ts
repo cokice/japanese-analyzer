@@ -3,7 +3,7 @@ import { type AnalyzeRequestOptions, type TokenData } from '../lib/apiTypes';
 import { protectAnalysisUrls } from '../utils/analysisUrls';
 import { getApiEndpoint, getHeaders, isAbortError } from './request';
 import { apiErrorFromResponse, InvalidResponseError } from '../utils/requestErrors';
-import { parseAnalyzeResponseContent } from '../lib/apiResponse';
+import { parseAnalyzeResponseContent, validateCompletion } from '../lib/apiResponse';
 import { reconcileChunkReconstruction, formatChunkReasoning } from '../lib/analysisReconstruction';
 import { splitJapaneseText, type JapaneseTextChunk } from '../utils/japaneseChunking';
 import { readOpenAIContentStream } from './openaiStream';
@@ -45,6 +45,7 @@ async function analyzeSingleSentence(
     }
     
     const result = await response.json();
+    validateCompletion(result, '句子解析');
 
     if (result.choices && result.choices[0] && result.choices[0].message && result.choices[0].message.content) {
       const reasoningContent = result.choices[0].message.reasoning_content;

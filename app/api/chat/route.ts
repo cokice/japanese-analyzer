@@ -2,6 +2,7 @@ import { apiErrorResponse, upstreamErrorResponse } from '../_utils/apiErrorRespo
 import { serverKeyRateLimitResponse } from '../_utils/serverKeyRateLimit';
 import { readJsonBody, requestBodyErrorResponse } from '../_utils/requestBody';
 import { getChatSystemPrompt } from '../../lib/languagePrompts';
+import { CHAT_MAX_CHARS, CHAT_MAX_MESSAGES } from '../../lib/chatWindow';
 import { normalizeLocale } from '../../i18n';
 import { NextRequest, NextResponse } from 'next/server';
 import { proxyOpenAICompatibleRequest } from '../_utils/openaiProxy';
@@ -17,10 +18,10 @@ export async function POST(req: NextRequest) {
 
     // 解析请求体
     const { messages, useStream = true, provider, apiUrl, model } = await readJsonBody(req);
-    if (!Array.isArray(messages) || messages.length === 0 || messages.length > 80
+    if (!Array.isArray(messages) || messages.length === 0 || messages.length > CHAT_MAX_MESSAGES
       || messages.some(message => !message || typeof message !== 'object'
         || !['user', 'assistant'].includes(message.role) || typeof message.content !== 'string')
-      || messages.reduce((total, message) => total + message.content.length, 0) > 32_000) {
+      || messages.reduce((total, message) => total + message.content.length, 0) > CHAT_MAX_CHARS) {
       return apiErrorResponse('INVALID_REQUEST', 400);
     }
     const providerConfig = resolveProviderConfig(req, { provider, apiUrl, model });

@@ -54,6 +54,8 @@ export const messages = {
   "收缩窗口": {"zh-TW": "縮小視窗", "en": "Shrink window", "ko": "창 축소", "ja": "ウィンドウを縮小"},
   "展开窗口": {"zh-TW": "放大視窗", "en": "Expand window", "ko": "창 확대", "ja": "ウィンドウを拡大"},
   "关闭聊天": {"zh-TW": "關閉對話", "en": "Close chat", "ko": "대화 닫기", "ja": "チャットを閉じる"},
+  "清空对话": {"zh-TW": "清空對話", "en": "Clear chat", "ko": "대화 지우기", "ja": "チャットを消去"},
+  "问题太长，请缩短至 {0} 个字符以内。": {"zh-TW": "問題太長，請縮短至 {0} 個字元以內。", "en": "Please shorten your question to {0} characters or fewer.", "ko": "질문을 {0}자 이내로 줄여 주세요.", "ja": "質問を{0}文字以内に短くしてください。"},
   "日语问题": {"zh-TW": "日語問題", "en": "Japanese question", "ko": "일본어 질문", "ja": "日本語に関する質問"},
   "问一个日语问题…": {"zh-TW": "問一個日語問題…", "en": "Ask a question about Japanese…", "ko": "일본어에 대해 질문해 보세요…", "ja": "日本語について質問する…"},
   "发送": {"zh-TW": "傳送", "en": "Send", "ko": "보내기", "ja": "送信"},

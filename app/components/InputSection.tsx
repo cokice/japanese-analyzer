@@ -34,6 +34,7 @@ interface InputSectionProps {
   onCancelAnalyze: () => void;
   onRestoreAnalysis: (entry: AnalysisHistoryEntry) => void;
   onReanalyze: () => void;
+  readingText: string;
   userApiKey?: string;
   aiProvider: AIProvider;
   aiModel?: AIModelName;
@@ -98,6 +99,7 @@ export default function InputSection({
   onCancelAnalyze,
   onRestoreAnalysis,
   onReanalyze,
+  readingText,
   userApiKey,
   aiProvider,
   aiModel,
@@ -138,6 +140,7 @@ export default function InputSection({
   const reduceMotion = useReducedMotion();
   const imageRequest = useRef(new LatestRequest());
   const speechRequest = useRef(new LatestRequest());
+  const speechText = compact ? readingText : inputText;
 
   useEffect(() => () => {
     imageRequest.current.cancel();
@@ -151,13 +154,16 @@ export default function InputSection({
 
   useEffect(() => {
     imageRequest.current.cancel();
-    speechRequest.current.cancel();
     setIsImageUploading(false);
-    setIsSpeaking(false);
     setUploadStatus('');
+  }, [aiProvider, aiModel, locale, ttsProvider]);
+
+  useEffect(() => {
+    speechRequest.current.cancel();
+    setIsSpeaking(false);
     setTtsAudioUrl(null);
     window.speechSynthesis?.cancel();
-  }, [aiProvider, aiModel, locale, ttsProvider]);
+  }, [aiProvider, aiModel, locale, ttsProvider, speechText]);
 
   const cancelInputRequests = () => {
     imageRequest.current.cancel();
@@ -288,7 +294,7 @@ export default function InputSection({
       ...usageMetadataRef.current,
       tts: getTtsUsage(provider),
     };
-    spokenTextRef.current = inputText;
+    spokenTextRef.current = speechText;
     trackTtsUsage(provider);
   };
 
@@ -328,7 +334,7 @@ export default function InputSection({
   };
 
   const handleSpeak = async () => {
-    if (!inputText.trim()) return;
+    if (!speechText.trim()) return;
     const request = speechRequest.current.start();
     setIsSpeaking(true);
     setTtsAudioUrl(null);
@@ -336,7 +342,7 @@ export default function InputSection({
     try {
       if (ttsProvider === 'edge') {
         // 使用 Edge TTS
-        const url = await getJapaneseTtsAudioUrl(inputText, undefined, 'edge', {
+        const url = await getJapaneseTtsAudioUrl(speechText, undefined, 'edge', {
           gender: selectedGender,
           rate: selectedRate,
           pitch: 0,
@@ -348,7 +354,7 @@ export default function InputSection({
       } else if (ttsProvider === 'gemini') {
         // 使用 Gemini TTS，添加风格控制
         const style = TTS_STYLES.find(s => s.value === selectedStyle)?.style || '';
-        const url = await getJapaneseTtsAudioUrl(inputText, geminiApiKey, 'gemini', { voice: selectedVoice, style, pitch: 0, signal: request.signal });
+        const url = await getJapaneseTtsAudioUrl(speechText, geminiApiKey, 'gemini', { voice: selectedVoice, style, pitch: 0, signal: request.signal });
         if (!request.isCurrent()) { URL.revokeObjectURL(url); return; }
         setTtsAudioUrl(url);
         markTtsUsed('gemini');
@@ -358,7 +364,7 @@ export default function InputSection({
       console.error('TTS error:', e);
       setTtsAudioUrl(null);
       // 如果失败，回退到系统 TTS
-      speakJapanese(inputText);
+      speakJapanese(speechText);
     } finally {
       if (request.isCurrent()) setIsSpeaking(false);
     }
@@ -639,8 +645,8 @@ export default function InputSection({
         type="button"
         className={inToolbar ? 'nd-ghost-btn compact-speak' : 'input-tool-button'}
         onClick={handleSpeak}
-        disabled={!inputText.trim() || isLoading || isSpeaking}
-        title={inputText.trim() ? t("朗读文本（约 {0}）", getEstimatedTime(inputText)) : t("请先输入文本")}
+        disabled={!speechText.trim() || isLoading || isSpeaking}
+        title={speechText.trim() ? t("朗读文本（约 {0}）", getEstimatedTime(speechText)) : t("请先输入文本")}
         aria-label={t("朗读文本")}
       >
         {isSpeaking
