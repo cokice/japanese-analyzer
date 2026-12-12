@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AssistantModalPrimitive, TextMessagePartProvider } from '@assistant-ui/react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { streamChat } from '../services/chat';
+import { buildChatMessages, CHAT_MAX_CHARS } from '../lib/chatWindow';
 import { type ChatMessage as APIMessage } from '../lib/apiTypes';
 import { type AIModelName, type AIProvider } from '../lib/aiModels';
 import { Icon } from './Icons';
@@ -88,7 +89,7 @@ export default function AIChat({ userApiKey, aiProvider, aiModel, currentSentenc
   }, [messages]);
 
   useEffect(() => {
-    if ((isOpen || (embeddedTarget && embeddedActive)) && messages.length === 0) {
+    if ((isOpen || isExpanded || (embeddedTarget && embeddedActive)) && messages.length === 0) {
       const welcomeContent = currentSentence
         ? "可以问我这句话的语法和用法。"
         : "想了解哪个词，或哪一句日语？";
@@ -100,14 +101,16 @@ export default function AIChat({ userApiKey, aiProvider, aiModel, currentSentenc
         content: welcomeContent
       }]);
     }
-  }, [isOpen, messages.length, currentSentence, t, embeddedTarget, embeddedActive]);
+  }, [isOpen, isExpanded, messages.length, currentSentence, t, embeddedTarget, embeddedActive]);
 
   useEffect(() => {
     if (embeddedTarget && embeddedActive) inputRef.current?.focus({ preventScroll: true });
   }, [embeddedTarget, embeddedActive]);
 
+  const questionLength = inputValue.trim().length;
+  const canSend = questionLength > 0 && questionLength <= CHAT_MAX_CHARS && !isLoading;
   const handleSendMessage = async () => {
-    if (!inputValue.trim() || isLoading) return;
+    if (!canSend) return;
     const controller = new AbortController();
     requestRef.current = controller;
     const isCurrent = () => requestRef.current === controller && !controller.signal.aborted;
@@ -133,30 +136,13 @@ export default function AIChat({ userApiKey, aiProvider, aiModel, currentSentenc
     setMessages((prev) => [...prev, tempAssistantMessage]);
 
     try {
-      const apiMessages: APIMessage[] = messages
-        .filter((msg) => msg.id !== userMessage.id)
-        .map((msg) => ({
-          role: msg.role,
-          content: msg.welcome ? t(msg.content) : msg.content
-        }));
-
-      if (currentSentence) {
-        const hasContextAlready = messages.some((msg) =>
-          msg.content.includes(currentSentence)
-        );
-
-        if (!hasContextAlready) {
-          apiMessages.push({
-            role: 'user',
-            content: t("请注意：我正在分析这个日语句子：「{0}」。请在后续回答中结合这个句子的语境来解释相关的日语问题。", currentSentence)
-          });
-        }
-      }
-
-      apiMessages.push({
-        role: 'user',
-        content: userMessage.content
-      });
+      const history: APIMessage[] = messages
+        .filter(msg => !msg.welcome && !msg.error)
+        .map(({ role, content }) => ({ role, content }));
+      const context = currentSentence
+        ? t("请注意：我正在分析这个日语句子：「{0}」。请在后续回答中结合这个句子的语境来解释相关的日语问题。", currentSentence)
+        : undefined;
+      const apiMessages = buildChatMessages(history, userMessage.content, context);
 
       await streamChat(
         apiMessages,
@@ -233,6 +219,14 @@ export default function AIChat({ userApiKey, aiProvider, aiModel, currentSentenc
     setIsExpanded(false);
   };
 
+  const clearChat = () => {
+    requestRef.current?.abort();
+    requestRef.current = null;
+    setIsLoading(false);
+    setMessages([]);
+    inputRef.current?.focus();
+  };
+
   const renderChatPanel = (expanded: boolean) => (
     <>
       <div
@@ -247,6 +241,17 @@ export default function AIChat({ userApiKey, aiProvider, aiModel, currentSentenc
             {currentSentence ? t("结合当前句子回答") : t("语法、词汇和学习问题")}
           </p>
         </div>
+        {messages.some(message => message.role === 'user') && (
+          <button
+            type="button"
+            className="dictionary-icon-btn"
+            onClick={clearChat}
+            title={t("清空对话")}
+            aria-label={t("清空对话")}
+          >
+            {Icon.trash}
+          </button>
+        )}
         {!embeddedTarget && (
         <button
           onClick={expanded ? () => {
@@ -303,6 +308,9 @@ export default function AIChat({ userApiKey, aiProvider, aiModel, currentSentenc
       </div>
 
       <div className={`chat-composer ${expanded ? 'p-5' : 'p-4'}`}>
+        {questionLength > CHAT_MAX_CHARS && (
+          <p role="alert" className="text-sm">{t("问题太长，请缩短至 {0} 个字符以内。", CHAT_MAX_CHARS)}</p>
+        )}
         <div className="chat-composer-field flex items-end gap-2">
           <textarea
             ref={inputRef}
@@ -318,7 +326,7 @@ export default function AIChat({ userApiKey, aiProvider, aiModel, currentSentenc
           />
           <button
             onClick={handleSendMessage}
-            disabled={!inputValue.trim() || isLoading}
+            disabled={!canSend}
             className="nd-primary-btn chat-send-button"
             type="button"
             title={t("发送")}

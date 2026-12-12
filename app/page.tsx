@@ -351,6 +351,7 @@ export default function Home() {
           <div className="app-column relative flex w-full min-w-0 max-w-[780px] flex-col gap-[22px]" data-home={isHome}>
             <InputSection
               compact={isReading}
+              readingText={currentSentence}
               showSuggestions={isHome}
               onNewSentence={handleStartOver}
               onExpand={() => dispatch({ type: 'edit' })}

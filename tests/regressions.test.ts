@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { buildChatMessages, CHAT_MAX_CHARS } from '../app/lib/chatWindow';
+import { analyzeSentence } from '../app/services/analysis';
 import { DEEPSEEK_THINKING_AVAILABLE } from '../app/lib/aiModels';
 import { NextRequest } from 'next/server';
 import { POST as login, GET as authStatus } from '../app/api/auth/route';
@@ -25,11 +27,30 @@ const request = (body: string, url = 'http://localhost/api/auth', headers: Recor
 const completion = (reason = 'stop') => ({ choices: [{ message: { content: '読みました' }, finish_reason: reason }] });
 
 async function run() {
+  const history = Array.from({ length: 100 }, (_, index) => ({
+    role: index % 2 ? 'assistant' as const : 'user' as const,
+    content: String(index),
+  }));
+  const recent = buildChatMessages(history, '質問', '原文');
+  assert.equal(recent.length, 80);
+  assert.deepEqual(recent.slice(0, 2), history.slice(22, 24));
+  assert.deepEqual(recent.slice(-2).map(m => m.content), ['原文', '質問']);
+  const full = 'あ'.repeat(CHAT_MAX_CHARS);
+  assert.deepEqual(buildChatMessages(history, full, '原文'), [{ role: 'user', content: full }]);
+  assert.throws(() => buildChatMessages([], full + 'あ'), RangeError);
+  assert.equal(buildChatMessages([{ role: 'user', content: full }, { role: 'assistant', content: '答' }], '猫？').length, 1);
   const env = { CODE: process.env.CODE, AUTH_COOKIE_SECURE: process.env.AUTH_COOKIE_SECURE };
   const originalFetch = globalThis.fetch;
   try {
     delete process.env.CODE;
     delete process.env.AUTH_COOKIE_SECURE;
+    const content = JSON.stringify({ tokens: [{ word: '猫', pos: '名詞', furigana: 'ねこ' }] });
+    for (const finish_reason of ['length', 'content_filter', 'stop']) {
+      globalThis.fetch = async () => Response.json({ choices: [{ message: { content }, finish_reason }] });
+      if (finish_reason === 'stop') assert.equal((await analyzeSentence('猫'))[0].word, '猫');
+      else await assert.rejects(analyzeSentence('猫'), { code: 'INVALID_RESPONSE' });
+    }
+    globalThis.fetch = originalFetch;
     for (const handler of [login, translate, imageToText, analyze, chat, wordDetail, summary, tts]) {
       for (const body of ['{', 'null', '[]', '"value"']) {
         assert.equal((await handler(request(body)))?.status, handler === summary && !DEEPSEEK_THINKING_AVAILABLE ? 404 : 400);

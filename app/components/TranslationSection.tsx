@@ -91,7 +91,15 @@ export default function TranslationSection({
   }, [translation]);
 
   useEffect(() => {
-    if (trigger && japaneseText) void handleTranslate();
+    if (trigger && japaneseText) {
+      void handleTranslate();
+    } else {
+      // 历史记录只缓存分词。切换语言后清掉手动请求的旧译文。
+      setTranslation('');
+      setTranslationError(null);
+      setIsLoading(false);
+      setCopied(false);
+    }
     return () => { requestRef.current?.abort(); requestRef.current = null; };
   }, [trigger, japaneseText, handleTranslate]);
 
