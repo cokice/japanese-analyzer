@@ -8,7 +8,7 @@
 
 ## 规则
 
-- **密钥**：API Key 只向用户索取；不要打印、不要写进日志、不要提交到 git。写入的环境变量文件权限设为 `600`。
+- **保护密钥**　只确认要用的服务商和配置项。已有密钥时沿用现有配置，缺少时请用户在环境变量文件或平台的密钥设置中填写。不要在聊天中索取或显示 API Key 和访问密码，也不要把它们写进日志或提交到 Git。环境变量文件权限设为 `600`。
 - **先问再动**：删除容器或文件、占用或更换端口、安装系统软件、修改已有的 Nginx / Caddy / 防火墙配置之前，先征得用户同意。改配置前先备份。
 - **不要杀进程**：端口被占用时，告诉用户是谁在用，让用户选择换端口还是自行处理。
 - **失败就停**：某一步失败时，给出关键报错和你的判断，不要反复盲目重试。
@@ -21,11 +21,8 @@
    - A. 当前这台 Linux 服务器，用 Docker（推荐）
    - B. Vercel
    - C. 只在本机运行试用
-2. **DeepSeek API Key**（推荐，默认的解析、翻译和图片识别都用它）。没有的话，也可以只提供 Gemini Key。
-3. **可选项**，没有就跳过：
-   - Gemini API Key：启用 Gemini 模型和 Gemini 朗读
-   - 访问密码 `CODE`：设置后打开网站需要先输入密码
-   - 域名：需要 HTTPS 访问时提供（仅 A）
+2. **使用哪种模型服务？** 默认使用 DeepSeek，也可以只用 Gemini 或同时配置两者。Gemini 朗读需要 Gemini Key。仅供个人试用时，也可以在浏览器中配置个人 Key。
+3. **是否启用访问密码 `CODE`？** 若选择 A 并需要 HTTPS，请确认域名。公开部署时建议启用 HTTPS 和访问密码，并在网关限流或设置模型服务预算。
 
 ## 第 2 步 A：Docker 部署（Linux 服务器）
 
@@ -52,7 +49,7 @@ mkdir -p ~/japanese-analyzer && cd ~/japanese-analyzer
 curl -fsSL https://raw.githubusercontent.com/cokice/japanese-analyzer/master/docker-compose.hub.yml -o docker-compose.yml
 ```
 
-创建 `.env.production`，填入用户提供的值，没有的留空：
+为新部署准备 `.env.production`。已有文件请保留，仅补充缺少的配置项。以下是空白模板。
 
 ```env
 DEEPSEEK_API_KEY=
@@ -63,6 +60,8 @@ CODE=
 ```bash
 chmod 600 .env.production
 ```
+
+请用户在文件中填写选定的密钥和密码，无需把值发到对话中。由同机反向代理处理 HTTPS 时，建议把 Compose 端口映射改为 `127.0.0.1:3002:3002`，在 `.env.production` 设置 `AUTH_COOKIE_SECURE=true`，并在 HTTPS 域名上验证登录。
 
 **2A-3 启动**
 
@@ -100,7 +99,7 @@ curl -fsS -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3002
 Vercel 需要用户本人登录授权，你负责指导：
 
 1. 让用户打开 <https://vercel.com/new/clone?repository-url=https://github.com/cokice/japanese-analyzer> 并导入仓库。
-2. 在 `Settings → Environment Variables` 添加 `DEEPSEEK_API_KEY`（以及可选的 `GEMINI_API_KEY`、`CODE`）。
+2. 由用户在 `Settings → Environment Variables` 按需添加 `DEEPSEEK_API_KEY`、`GEMINI_API_KEY` 和 `CODE`。
 3. 重新部署，打开 Vercel 分配的域名验证。
 
 如果用户已经安装并登录了 `vercel` CLI，也可以在仓库目录执行 `vercel`，用 `vercel env add` 添加变量后 `vercel --prod`。
@@ -113,7 +112,13 @@ Vercel 需要用户本人登录授权，你负责指导：
 git clone https://github.com/cokice/japanese-analyzer.git
 cd japanese-analyzer
 npm ci
-cp .env.example .env.local   # 填入 DEEPSEEK_API_KEY 等
+test -f .env.local || cp .env.example .env.local
+chmod 600 .env.local
+```
+
+请用户在 `.env.local` 中填写需要的配置。只用浏览器个人 Key 时可以跳过填写，启动后到「设置」中配置。
+
+```bash
 npm run build && npm start   # 只是试用也可以用 npm run dev
 ```
 
@@ -138,7 +143,7 @@ npm run build && npm start   # 只是试用也可以用 npm run dev
 
 | 现象 | 处理 |
 | --- | --- |
-| 页面能打开，但解析报「未提供 API 密钥」 | `.env.production` 里没有有效的 `DEEPSEEK_API_KEY` / `GEMINI_API_KEY`，改好后 `docker compose up -d` 重建容器 |
+| 页面能打开，但解析报「未提供 API 密钥」 | 先检查「设置」里的模型服务是否与所配 Key 匹配。仅配置 Gemini 时需手动切换。若改动了 Docker 的 `.env.production`，执行 `docker compose up -d` 让配置生效 |
 | 外网打不开，本机 `curl` 正常 | 云厂商安全组或系统防火墙没有放行对应端口 |
 | 首页「今日一句」只在内置的 7 句里轮换 | 服务器没有可用的 API Key，或出站网络访问不到模型服务商 |
 | 证书申请失败 | 域名尚未解析到本机，或 80 端口没有放行 |
