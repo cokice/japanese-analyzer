@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { createTranslator, localizeError, DEFAULT_LOCALE, LANGUAGE_STORAGE_KEY, normalizeLocale, type Locale, type Translator } from '../i18n';
+import { trackLanguageSelect } from '../utils/analytics';
 
 const LanguageContext = createContext<{ locale: Locale; setLocale: (locale: Locale) => void; t: Translator; errorText: (message: Parameters<typeof localizeError>[0]) => string } | null>(null);
 
@@ -29,7 +30,8 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     const next = normalizeLocale(value);
     applyLocale(next);
     try { localStorage.setItem(LANGUAGE_STORAGE_KEY, next); } catch { /* Session-only preference when storage is unavailable. */ }
-  }, [applyLocale]);
+    trackLanguageSelect(locale, next);
+  }, [applyLocale, locale]);
   const value = useMemo(() => ({ locale, setLocale, t: createTranslator(locale), errorText: (message: Parameters<typeof localizeError>[0]) => localizeError(message, locale) }), [locale, setLocale]);
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }

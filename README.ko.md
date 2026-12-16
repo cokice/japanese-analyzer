@@ -101,9 +101,10 @@ npm run dev
 <details>
 <summary>Umami가 기록하는 내용</summary>
 
-기능 사용 여부, 사용한 제공 업체와 모델, 성공 여부, 소요 시간만 기록합니다. 원문, 번역, 채팅 내용, 이미지, 원본 오류 메시지, API 키는 **포함하지 않습니다**.
+선택한 표시 언어, 기능 사용 여부, 사용한 제공 업체와 모델, 성공 여부, 소요 시간만 기록합니다. 원문, 번역, 채팅 내용, 이미지, 원본 오류 메시지, API 키는 **포함하지 않습니다**.
 
 - 사용 이벤트: `analyze_sentence`, `image_text_extract`, `tts_speech`, `word_detail_click`
+- 표시 언어를 직접 변경하면 `language_select` 이벤트의 `locale`에 선택한 언어 코드가 기록됩니다.
 - 분석 결과: `analyze_success`, `analyze_error`, `analyze_cancel`(`duration_ms`, `first_result_ms` 포함, 실패 시 `error_category`만 기록)
 - 채팅: `chat_send`, `chat_success`, `chat_error`
 

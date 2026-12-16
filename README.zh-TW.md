@@ -101,9 +101,10 @@ npm run dev
 <details>
 <summary>Umami 會記錄什麼</summary>
 
-只記錄功能是否被使用、使用哪個服務商和模型、成功或失敗以及耗時，**不包含**原文、翻譯、聊天內容、圖片、原始錯誤訊息或 API 金鑰。
+只記錄手動選擇的介面語言、功能是否被使用、使用哪個服務商和模型、成功或失敗以及耗時，**不包含**原文、翻譯、聊天內容、圖片、原始錯誤訊息或 API 金鑰。
 
 - 使用事件：`analyze_sentence`、`image_text_extract`、`tts_speech`、`word_detail_click`
+- 手動切換語言時觸發 `language_select`，`locale` 為所選語言代碼。
 - 解析結果：`analyze_success`、`analyze_error`、`analyze_cancel`（含 `duration_ms`、`first_result_ms`，失敗只記錄 `error_category`）
 - 聊天：`chat_send`、`chat_success`、`chat_error`
 

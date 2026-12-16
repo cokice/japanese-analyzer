@@ -101,9 +101,10 @@ Keys stay on the server and are never sent to the browser. The sentence of the d
 <details>
 <summary>What Umami records</summary>
 
-Only whether a feature was used, which provider and model, success or failure, and timing. It **never** includes source text, translations, chat content, images, raw error messages, or API keys.
+Umami records only the selected interface language, feature usage, provider, model, outcome, and timing. It **never** includes source text, translations, chat content, images, raw error messages, or API keys.
 
 - Usage: `analyze_sentence`, `image_text_extract`, `tts_speech`, `word_detail_click`
+- Changing the interface language triggers `language_select` with the selected language code in `locale`.
 - Analysis outcome: `analyze_success`, `analyze_error`, `analyze_cancel` (with `duration_ms` and `first_result_ms`; failures record only `error_category`)
 - Chat: `chat_send`, `chat_success`, `chat_error`
 
