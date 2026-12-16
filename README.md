@@ -101,9 +101,10 @@ Key 只在服务端使用，不会下发到浏览器。「每日一句」使用�
 <details>
 <summary>Umami 会记录什么</summary>
 
-只记录功能是否被使用、用了哪个服务商和模型、成功还是失败以及耗时，**不包含**原文、翻译、聊天内容、图片、原始错误信息或 API Key。
+只记录手动选择的界面语言、功能是否被使用、用了哪个服务商和模型、成功还是失败以及耗时，**不包含**原文、翻译、聊天内容、图片、原始错误信息或 API Key。
 
 - 使用事件：`analyze_sentence`、`image_text_extract`、`tts_speech`、`word_detail_click`
+- 手动切换语言时触发 `language_select`，`locale` 为所选语言代码。
 - 解析结果：`analyze_success`、`analyze_error`、`analyze_cancel`（含 `duration_ms`、`first_result_ms`，失败只记录 `error_category`）
 - 聊天：`chat_send`、`chat_success`、`chat_error`
 

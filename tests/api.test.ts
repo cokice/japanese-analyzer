@@ -52,6 +52,7 @@ import {
   getAnalyzeUsageEvent,
   getImageRecognitionUsage,
   getImageRecognitionUsageEvent,
+  getLanguageSelectEvent,
   getTtsUsage,
   getTtsUsageEvent,
   getWordDetailUsageEvent
@@ -202,6 +203,12 @@ assert.strictEqual(buildUmamiLoaderScript(null), 'void 0;');
 assert.ok(umamiLoaderScript.includes('document.createElement'));
 assert.ok(umamiLoaderScript.includes(JSON.stringify('https://umami.example/script.js')));
 assert.ok(umamiLoaderScript.includes(JSON.stringify('site"id')));
+
+assert.deepStrictEqual(getLanguageSelectEvent('zh-CN', 'zh-TW'), {
+  name: 'language_select',
+  data: { locale: 'zh-TW' },
+});
+assert.strictEqual(getLanguageSelectEvent('ja', 'ja'), null);
 
 assert.deepStrictEqual(getAnalyzeUsageEvent('gemini'), {
   name: ANALYZE_USAGE_EVENT_NAME,

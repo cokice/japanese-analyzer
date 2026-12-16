@@ -103,9 +103,10 @@ npm run dev
 <details>
 <summary>Umami が記録する内容</summary>
 
-機能の利用有無、使用したプロバイダーとモデル、成功か失敗か、所要時間のみを記録します。原文・翻訳・チャット内容・画像・元のエラーメッセージ・API キーは**含みません**。
+選択した表示言語、機能の利用有無、使用したプロバイダーとモデル、成功か失敗か、所要時間のみを記録します。原文・翻訳・チャット内容・画像・元のエラーメッセージ・API キーは**含みません**。
 
 - 利用イベント：`analyze_sentence`、`image_text_extract`、`tts_speech`、`word_detail_click`
+- 表示言語を手動で切り替えると、`language_select` の `locale` に選択した言語コードが記録されます。
 - 解析結果：`analyze_success`、`analyze_error`、`analyze_cancel`（`duration_ms`・`first_result_ms` を含む。失敗時は `error_category` のみ）
 - チャット：`chat_send`、`chat_success`、`chat_error`
 

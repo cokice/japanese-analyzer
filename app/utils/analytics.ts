@@ -1,3 +1,4 @@
+import type { Locale } from '../i18n';
 import { type AIModelName, type AIProvider, getImageRecognitionModelName, getModelName } from '../lib/aiModels';
 import { type TTSProvider } from '../lib/apiTypes';
 import { getTtsModelName } from '../lib/tts';
@@ -18,6 +19,7 @@ export const ANALYZE_USAGE_EVENT_NAME = 'analyze_sentence';
 export const IMAGE_RECOGNITION_USAGE_EVENT_NAME = 'image_text_extract';
 export const TTS_USAGE_EVENT_NAME = 'tts_speech';
 export const WORD_DETAIL_USAGE_EVENT_NAME = 'word_detail_click';
+export const LANGUAGE_SELECT_EVENT_NAME = 'language_select';
 
 export interface ImageRecognitionUsage {
   provider: AIProvider;
@@ -107,6 +109,11 @@ export function getWordDetailUsageEvent(provider: AIProvider, model?: AIModelNam
   };
 }
 
+export function getLanguageSelectEvent(previousLocale: Locale, locale: Locale): AnalyticsEvent | null {
+  if (locale === previousLocale) return null;
+  return { name: LANGUAGE_SELECT_EVENT_NAME, data: { locale } };
+}
+
 function trackUmamiEvent(event: AnalyticsEvent, debugLabel: string): void {
   if (typeof window === 'undefined') {
     return;
@@ -150,6 +157,11 @@ export function trackTtsUsage(provider: TTSProvider): void {
 
 export function trackWordDetailUsage(provider: AIProvider, model?: AIModelName): void {
   trackUmamiEvent(getWordDetailUsageEvent(provider, model), 'word detail usage');
+}
+
+export function trackLanguageSelect(previousLocale: Locale, locale: Locale): void {
+  const event = getLanguageSelectEvent(previousLocale, locale);
+  if (event) trackUmamiEvent(event, 'language selection');
 }
 
 export function getRequestErrorCategory(error: unknown): string {
